@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>JR Estoque</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0A0A0A">
+  <style>
+    :root {
+      --bg:     #0A0A0A; --card:   #141414; --card2:  #1C1C1C; --border: #2A2A2A;
+      --gold:   #C9A84C; --gold-l: #E8C96B; --text:   #FFFFFF; --muted:  #888888;
+      --bronze: #CD7F32; --prata:  #A8A9AD; --ouro:   #FFD700;
+      --fora:   #444444; --danger: #E53935; --success:#43A047;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', Arial, sans-serif; min-height: 100vh; }
+
+    /* LOGIN */
+    #screen-login {
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 24px;
+      background: radial-gradient(ellipse at top, #1a1400 0%, #0A0A0A 70%);
+    }
+    #screen-login img.logo { width: 180px; margin-bottom: 28px; }
+    #screen-login h1 { font-size: 1.4rem; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+    #screen-login p.sub { color: var(--muted); font-size: .85rem; margin-bottom: 32px; }
+    .role-btns { display: flex; gap: 12px; margin-bottom: 24px; }
+    .role-btn { flex: 1; padding: 14px 20px; border-radius: 10px; border: 2px solid var(--border); background: var(--card); color: var(--muted); font-size: .95rem; cursor: pointer; transition: all .2s; text-align: center; font-weight: 600; }
+    .role-btn.active { border-color: var(--gold); color: var(--gold); background: #1e1600; }
+    .login-box { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; }
+    .login-box input { padding: 14px 16px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card2); color: var(--text); font-size: 1rem; outline: none; }
+    .login-box input:focus { border-color: var(--gold); }
+    .btn-gold { padding: 14px; border-radius: 10px; border: none; background: var(--gold); color: #0A0A0A; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background .2s; }
+    .btn-gold:hover { background: var(--gold-l); }
+    .login-err { color: var(--danger); font-size: .85rem; text-align: center; min-height: 18px; }
+    .falcioni-footer { margin-top: 40px; opacity: .35; }
+    .falcioni-footer img { height: 28px; }
+
+    /* LAYOUT */
+    #screen-gestor, #screen-auxiliar { display: none; flex-direction: column; min-height: 100vh; }
+    .app-header { position: sticky; top: 0; z-index: 100; background: #0d0d0d; border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+    .app-header img.logo-h { height: 36px; }
+    .app-header .info { flex: 1; }
+    .app-header .info h2 { font-size: .95rem; color: var(--gold); }
+    .app-header .info span { font-size: .75rem; color: var(--muted); }
+    .mes-sel { display: flex; align-items: center; gap: 6px; }
+    .mes-sel select, .mes-sel input[type=number] { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 5px 8px; font-size: .82rem; }
+    .btn-logout { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: .8rem; }
+    .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+    .btn-lock { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 1rem; line-height: 1; transition: all .2s; }
+    .btn-lock.unlocked { border-color: var(--success); color: var(--success); }
+
+    /* TABS */
+    .tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tab-btn { flex: 1; min-width: 90px; padding: 12px 8px; border: none; background: none; color: var(--muted); font-size: .82rem; cursor: pointer; border-bottom: 2px solid transparent; transition: all .2s; white-space: nowrap; }
+    .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .tab-content { display: none; padding: 16px; flex: 1; }
+    .tab-content.active { display: block; }
+
+    /* CARDS */
+    .indicadores-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .ind-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; position: relative; overflow: hidden; }
+    .ind-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .ind-card.Ouro::before   { background: var(--ouro); }
+    .ind-card.Prata::before  { background: var(--prata); }
+    .ind-card.Bronze::before { background: var(--bronze); }
+    .ind-card.Fora::before   { background: var(--fora); }
+    .ind-card.sem-dado::before { background: var(--border); }
+    .ind-card .nome  { font-size: .82rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+    .ind-card .valor { font-size: 1.6rem; font-weight: 700; color: var(--text); }
+    .ind-card .nivel-row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: .78rem; font-weight: 700; }
+    .badge.Ouro   { background: #332800; color: var(--ouro); }
+    .badge.Prata  { background: #222;    color: var(--prata); }
+    .badge.Bronze { background: #2a1800; color: var(--bronze); }
+    .badge.Fora, .badge.sem-dado { background: #1a1a1a; color: var(--muted); }
+    .bonif-val { font-size: .85rem; color: var(--gold); font-weight: 600; }
+    .meta-row  { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+    .total-bonif { margin-top: 16px; background: #1a1200; border: 1px solid var(--gold); border-radius: 12px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+    .total-bonif .label { color: var(--muted); font-size: .88rem; }
+    .total-bonif .valor { font-size: 1.6rem; font-weight: 700; color: var(--gold); }
+    .btn-lancar { display: flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--gold); color: #0A0A0A; border: none; border-radius: 10px; font-size: .95rem; font-weight: 700; cursor: pointer; margin-bottom: 16px; }
+    .btn-lancar:hover { background: var(--gold-l); }
+    .section-title { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+
+    /* MODAL */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 999; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 24px; }
+    .modal h3 { color: var(--gold); margin-bottom: 16px; font-size: 1.05rem; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 5px; }
+    .form-group input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card2); color: var(--text); font-size: .95rem; outline: none; }
+    .form-group input:focus { border-color: var(--gold); }
+    .form-group .hint { font-size: .72rem; color: var(--muted); margin-top: 3px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-cancel { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; font-size: .9rem; }
+
+    /* HISTÓRICO */
+    .hist-table-wrap { overflow-x: auto; }
+    .hist-table { width: 100%; border-collapse: collapse; font-size: .8rem; min-width: 600px; }
+    .hist-table th { background: var(--card2); color: var(--muted); padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    .hist-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    .hist-table tr:hover td { background: var(--card2); }
+    .hist-table .nivel { font-weight: 700; }
+    .hist-table .nivel.Ouro   { color: var(--ouro); }
+    .hist-table .nivel.Prata  { color: var(--prata); }
+    .hist-table .nivel.Bronze { color: var(--bronze); }
+    .hist-table .nivel.Fora   { color: var(--fora); }
+    .hist-toggle { display: flex; gap: 8px; padding: 12px 0 0; }
+    .htog-btn { flex: 1; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); color: var(--muted); font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .2s; }
+    .htog-btn.active { border-color: var(--gold); color: var(--gold); background: #1e1600; }
+    .hist-diario-sel { display: flex; gap: 8px; align-items: center; padding: 10px 0 0; }
+    .hist-diario-sel select, .hist-diario-sel input { padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card2); color: var(--text); font-size: .85rem; outline: none; }
+    .hist-diario-sel select:focus, .hist-diario-sel input:focus { border-color: var(--gold); }
+
+    /* DASHBOARD */
+    .dash-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 12px; margin-bottom: 20px; }
+    .dash-kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; text-align: center; }
+    .dash-kpi .dk-label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .dash-kpi .dk-val   { font-size: 1.5rem; font-weight: 700; color: var(--gold); }
+    .dash-kpi .dk-sub   { font-size: .72rem; color: var(--muted); margin-top: 3px; }
+    .dash-section { margin-bottom: 24px; }
+    .dash-section h4 { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .nivel-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .nivel-bar-row .nb-label { width: 200px; font-size: .8rem; color: var(--muted); flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nivel-bar-row .nb-track { flex: 1; height: 22px; background: var(--card2); border-radius: 4px; overflow: hidden; }
+    .nivel-bar-row .nb-fill  { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: .75rem; font-weight: 700; transition: width .5s; min-width: 40px; }
+    .nb-fill.Ouro   { background: #332800; color: var(--ouro);   border: 1px solid var(--ouro); }
+    .nb-fill.Prata  { background: #222;    color: var(--prata);  border: 1px solid var(--prata); }
+    .nb-fill.Bronze { background: #2a1800; color: var(--bronze); border: 1px solid var(--bronze); }
+    .nb-fill.Fora, .nb-fill.sem-dado { background: #1a1a1a; color: var(--muted); border: 1px solid var(--border); }
+    .placar-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+    .placar-card { background: var(--card); border-radius: 10px; padding: 12px; text-align: center; border: 1px solid var(--border); }
+    .placar-card .pc-num { font-size: 1.8rem; font-weight: 700; }
+    .placar-card .pc-lbl { font-size: .72rem; color: var(--muted); }
+    .placar-card.ouro   .pc-num { color: var(--ouro); }
+    .placar-card.prata  .pc-num { color: var(--prata); }
+    .placar-card.bronze .pc-num { color: var(--bronze); }
+    .placar-card.fora   .pc-num { color: var(--fora); }
+    .chart-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+
+    /* RANKING AUXILIAR */
+    .rank-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+    .rank-card .rc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .rank-card .rc-nome   { font-size: .95rem; font-weight: 700; color: var(--gold); }
+    .rank-card .rc-bonif  { font-size: .88rem; color: var(--gold); font-weight: 600; }
+    .rank-card .rc-semlanc { font-size: .8rem; color: var(--muted); font-style: italic; }
+    .rank-card .rc-inds { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; }
+    .rc-ind { background: var(--card2); border-radius: 8px; padding: 8px 10px; }
+    .rc-ind .ri-label { font-size: .7rem; color: var(--muted); margin-bottom: 3px; text-transform: uppercase; letter-spacing: .3px; }
+    .rc-ind .ri-val   { font-size: .95rem; font-weight: 700; }
+    .rc-ind .ri-badge { font-size: .72rem; margin-top: 2px; color: var(--muted); }
+
+    /* CONFIG */
+    .config-section { margin-bottom: 24px; }
+    .config-section h4 { color: var(--gold); font-size: .9rem; margin-bottom: 12px; }
+    .config-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .config-row label { font-size: .75rem; color: var(--muted); display: block; margin-bottom: 3px; }
+    .config-row input { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: .85rem; outline: none; }
+    .api-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-size: .78rem; color: var(--muted); word-break: break-all; margin-bottom: 8px; }
+    .btn-copy { padding: 8px 16px; border-radius: 6px; border: 1px solid var(--gold); background: none; color: var(--gold); cursor: pointer; font-size: .82rem; }
+
+    /* MISC */
+    .loading { text-align: center; padding: 40px; color: var(--muted); }
+    .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--card2); border: 1px solid var(--gold); color: var(--text); padding: 10px 20px; border-radius: 8px; font-size: .88rem; opacity: 0; transition: opacity .3s; z-index: 9999; pointer-events: none; }
+    #toast.show { opacity: 1; }
+    .lancamentos-dia { margin-bottom: 16px; font-size: .8rem; color: var(--muted); }
+    .lancamentos-dia span { color: var(--gold); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="screen-login">
+  <img class="logo" src="logo-jr.png" alt="JR Joias" onerror="this.style.display='none'">
+  <h1>Sistema de Indicadores</h1>
+  <p class="sub">Setor Estoque</p>
+  <div class="role-btns">
+    <div class="role-btn active" data-role="gestor" onclick="selRole('gestor')">📊 Gestor</div>
+    <div class="role-btn" data-role="auxiliar" onclick="selRole('auxiliar')">🔧 Auxiliar</div>
+  </div>
+  <div class="login-box">
+    <input type="password" id="inp-senha" placeholder="Senha" onkeydown="if(event.key==='Enter')login()">
+    <button class="btn-gold" onclick="login()">Entrar</button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+  <div class="falcioni-footer">
+    <img src="Falcioni.jpg" alt="Falcioni" onerror="this.style.display='none'">
+  </div>
+</div>
+
+<!-- TELA GESTOR (ADRIANA) -->
+<div id="screen-gestor">
+  <div class="app-header">
+    <img class="logo-h" src="logo-jr.png" alt="JR" onerror="this.style.display='none'">
+    <div class="info"><h2>Setor Estoque</h2><span>Gestora Adriana</span></div>
+    <div class="mes-sel">
+      <select id="g-mes" onchange="carregarDadosGestor()">
+        <option value="1">Jan</option><option value="2">Fev</option><option value="3">Mar</option>
+        <option value="4">Abr</option><option value="5">Mai</option><option value="6">Jun</option>
+        <option value="7">Jul</option><option value="8">Ago</option><option value="9">Set</option>
+        <option value="10">Out</option><option value="11">Nov</option><option value="12">Dez</option>
+      </select>
+      <input type="number" id="g-ano" value="2026" min="2024" max="2030" onchange="carregarDadosGestor()" style="width:64px">
+    </div>
+    <button class="btn-lock" id="g-lock-btn" onclick="toggleAdmin()">🔒</button>
+    <button class="btn-logout" onclick="logout()">Sair</button>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('g','indicadores',this)">📊 Indicadores</button>
+    <button class="tab-btn" onclick="showTab('g','dashboard',this)">📈 Dashboard</button>
+    <button class="tab-btn" onclick="showTab('g','auxiliar-view',this)">🔧 Auxiliar</button>
+    <button class="tab-btn" onclick="showTab('g','historico',this)">📅 Histórico</button>
+    <button class="tab-btn" onclick="showTab('g','config',this)">⚙️ Config</button>
+  </div>
+
+  <div id="g-tab-indicadores" class="tab-content active">
+    <button class="btn-lancar" onclick="abrirModalGestor()">＋ Lançar Hoje</button>
+    <div class="lancamentos-dia" id="g-lanc-hoje"></div>
+    <div id="g-loading" class="loading"><div class="spinner"></div>Carregando...</div>
+    <div id="g-cards" class="indicadores-grid" style="display:none"></div>
+    <div id="g-total" class="total-bonif" style="display:none">
+      <span class="label">💰 Bonificação Total (Mês)</span>
+      <span class="valor" id="g-total-val">R$ 0,00</span>
+    </div>
+  </div>
+
+  <div id="g-tab-dashboard" class="tab-content">
+    <div class="dash-kpis">
+      <div class="dash-kpi"><div class="dk-label">Bonif. Adriana</div><div class="dk-val" id="dk-g">—</div><div class="dk-sub">mês atual</div></div>
+      <div class="dash-kpi"><div class="dk-label">Bonif. Rosângela</div><div class="dk-val" id="dk-a">—</div><div class="dk-sub">mês atual</div></div>
+      <div class="dash-kpi"><div class="dk-label">Total Pago</div><div class="dk-val" id="dk-total">—</div><div class="dk-sub">gestor + auxiliar</div></div>
+      <div class="dash-kpi"><div class="dk-label">Indicadores Ouro</div><div class="dk-val" id="dk-ouro" style="color:var(--ouro)">—</div><div class="dk-sub">de 13 totais</div></div>
+    </div>
+    <div class="dash-section"><h4>🏅 Status dos Indicadores — Adriana</h4><div id="dash-bars-g"></div></div>
+    <div class="dash-section"><h4>🏅 Status dos Indicadores — Rosângela</h4><div id="dash-bars-a"></div></div>
+    <div class="dash-section">
+      <h4>🥇 Placar de Níveis — Adriana (mês)</h4>
+      <div class="placar-grid" id="dash-placar"></div>
+    </div>
+    <div class="dash-section">
+      <h4>📈 Evolução da Bonificação — Ano</h4>
+      <div class="chart-wrap">
+        <svg id="dash-chart" width="100%" height="180" viewBox="0 0 700 180"></svg>
+      </div>
+      <div id="dash-chart-legend" style="display:flex;gap:16px;margin-top:8px;font-size:.75rem;color:var(--muted)"></div>
+    </div>
+  </div>
+
+  <div id="g-tab-auxiliar-view" class="tab-content">
+    <p class="section-title">Ranking Auxiliares — Mês Selecionado</p>
+    <div id="ga-loading" class="loading"><div class="spinner"></div>Carregando...</div>
+    <div id="ga-ranking"></div>
+    <div id="ga-total" class="total-bonif" style="display:none">
+      <span class="label">💰 Bonificação Total Auxiliar (Mês)</span>
+      <span class="valor" id="ga-total-val">R$ 0,00</span>
+    </div>
+  </div>
+
+  <div id="g-tab-historico" class="tab-content">
+    <p class="section-title">Histórico — Adriana</p>
+    <div class="hist-toggle">
+      <button class="htog-btn active" onclick="switchHistMode('g','mensal',this)">📅 Mensal</button>
+      <button class="htog-btn" onclick="switchHistMode('g','diario',this)">📋 Diário</button>
+    </div>
+    <div id="g-hist-mensal" style="padding-top:12px">
+      <div class="hist-table-wrap">
+        <table class="hist-table">
+          <thead><tr><th>Mês</th><th>5S%</th><th>Peças%</th><th>OS(h)</th><th>Terceirizado%</th><th>Checklist%</th><th>Inovação</th><th>Pl.Desenv%</th><th>Estoque%</th><th>Fornecedor%</th><th>Bonif.</th></tr></thead>
+          <tbody id="g-hist-body"><tr><td colspan="11" style="color:var(--muted);text-align:center;padding:20px">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="g-hist-diario" style="display:none">
+      <div class="hist-diario-sel">
+        <select id="g-hist-mes" onchange="renderDiarioGestor()">
+          <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+          <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+          <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+          <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+        </select>
+        <input type="number" id="g-hist-ano" value="2026" min="2024" max="2030" onchange="renderDiarioGestor()" style="width:72px">
+      </div>
+      <div class="hist-table-wrap" style="padding-top:10px">
+        <table class="hist-table">
+          <thead><tr><th>Data</th><th>5S%</th><th>Peças%</th><th>OS(h)</th><th>Terceirizado%</th><th>Checklist%</th><th>Inovação</th><th>Pl.Desenv%</th><th>Estoque%</th><th>Fornecedor%</th></tr></thead>
+          <tbody id="g-hist-diario-body"><tr><td colspan="10" style="color:var(--muted);text-align:center;padding:20px">Selecione o mês</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="g-tab-config" class="tab-content">
+    <div class="config-section">
+      <h4>🔑 Senhas</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+        <div class="form-group"><label>Nova senha — Gestor</label><input type="password" id="nova-senha-g" placeholder="••••••"></div>
+        <div class="form-group"><label>Nova senha — Auxiliar</label><input type="password" id="nova-senha-a" placeholder="••••••"></div>
+        <div class="form-group"><label>Nova senha — Admin 🔒</label><input type="password" id="nova-senha-admin" placeholder="••••••"></div>
+      </div>
+      <button class="btn-gold" onclick="salvarSenhas()" style="padding:10px 20px;font-size:.85rem">Salvar Senhas</button>
+    </div>
+    <div class="config-section">
+      <h4>🎯 Metas — Adriana</h4>
+      <div id="config-metas-g"></div>
+      <button class="btn-gold" onclick="salvarMetasGestor()" style="padding:10px 20px;font-size:.85rem;margin-top:8px">Salvar Metas Adriana</button>
+    </div>
+    <div class="config-section">
+      <h4>🎯 Metas — Rosângela</h4>
+      <div id="config-metas-a"></div>
+      <button class="btn-gold" onclick="salvarMetasAuxiliar()" style="padding:10px 20px;font-size:.85rem;margin-top:8px">Salvar Metas Rosângela</button>
+    </div>
+    <div class="config-section">
+      <h4>🔗 API Power BI</h4>
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:10px">Use estas URLs no Power BI (Web Connector):</p>
+      <div>
+        <p style="font-size:.75rem;color:var(--gold);margin-bottom:4px">Lançamentos Adriana:</p>
+        <div class="api-box" id="api-url-g"></div>
+        <button class="btn-copy" onclick="copiarApi('g')">Copiar</button>
+      </div>
+      <div style="margin-top:12px">
+        <p style="font-size:.75rem;color:var(--gold);margin-bottom:4px">Lançamentos Rosângela:</p>
+        <div class="api-box" id="api-url-a"></div>
+        <button class="btn-copy" onclick="copiarApi('a')">Copiar</button>
+      </div>
+    </div>
+    <div class="config-section" style="border-top:1px solid var(--border);padding-top:24px;margin-top:8px">
+      <h4 style="color:var(--danger)">🗑️ Limpar Dados</h4>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:14px">Remove <strong style="color:var(--text)">todos</strong> os lançamentos de Adriana e Rosângela do Firebase. Esta ação não pode ser desfeita.</p>
+      <button onclick="abrirModalLimpar()" style="padding:10px 20px;border-radius:8px;border:1.5px solid var(--danger);background:none;color:var(--danger);font-size:.9rem;font-weight:700;cursor:pointer">🗑️ Limpar todos os dados</button>
+    </div>
+    <div class="falcioni-footer" style="text-align:center;margin-top:24px;opacity:.3">
+      <img src="Falcioni.jpg" alt="Falcioni" style="height:24px" onerror="this.style.display='none'">
+    </div>
+  </div>
+</div>
+
+<!-- TELA AUXILIAR (ROSÂNGELA) -->
+<div id="screen-auxiliar">
+  <div class="app-header">
+    <img class="logo-h" src="logo-jr.png" alt="JR" onerror="this.style.display='none'">
+    <div class="info"><h2>Setor Estoque</h2><span>Auxiliar Rosângela</span></div>
+    <div class="mes-sel">
+      <select id="a-mes" onchange="carregarDadosAuxiliar()">
+        <option value="1">Jan</option><option value="2">Fev</option><option value="3">Mar</option>
+        <option value="4">Abr</option><option value="5">Mai</option><option value="6">Jun</option>
+        <option value="7">Jul</option><option value="8">Ago</option><option value="9">Set</option>
+        <option value="10">Out</option><option value="11">Nov</option><option value="12">Dez</option>
+      </select>
+      <input type="number" id="a-ano" value="2026" min="2024" max="2030" onchange="carregarDadosAuxiliar()" style="width:64px">
+    </div>
+    <button class="btn-lock" id="a-lock-btn" onclick="toggleAdmin()">🔒</button>
+    <button class="btn-logout" onclick="logout()">Sair</button>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('a','indicadores',this)">📊 Indicadores</button>
+    <button class="tab-btn" onclick="showTab('a','historico',this)">📅 Histórico</button>
+  </div>
+
+  <div id="a-tab-indicadores" class="tab-content active">
+    <button class="btn-lancar" onclick="abrirModalAuxiliar()">＋ Lançar Hoje</button>
+    <div class="lancamentos-dia" id="a-lanc-hoje"></div>
+    <div id="a-loading" class="loading"><div class="spinner"></div>Carregando...</div>
+    <div id="a-cards" class="indicadores-grid" style="display:none"></div>
+    <div id="a-total" class="total-bonif" style="display:none">
+      <span class="label">💰 Minha Bonificação (Mês)</span>
+      <span class="valor" id="a-total-val">R$ 0,00</span>
+    </div>
+    <div class="falcioni-footer" style="text-align:center;margin-top:32px;opacity:.3">
+      <img src="Falcioni.jpg" alt="Falcioni" style="height:24px" onerror="this.style.display='none'">
+    </div>
+  </div>
+
+  <div id="a-tab-historico" class="tab-content">
+    <p class="section-title">Histórico — Rosângela</p>
+    <div class="hist-toggle">
+      <button class="htog-btn active" onclick="switchHistMode('a','mensal',this)">📅 Mensal</button>
+      <button class="htog-btn" onclick="switchHistMode('a','diario',this)">📋 Diário</button>
+    </div>
+    <div id="a-hist-mensal" style="padding-top:12px">
+      <div class="hist-table-wrap">
+        <table class="hist-table">
+          <thead><tr><th>Mês</th><th>Peças Qual.%</th><th>Inovação</th><th>Prod.Demanda</th><th>5S%</th><th>Bonif.</th></tr></thead>
+          <tbody id="a-hist-body"><tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="a-hist-diario" style="display:none">
+      <div class="hist-diario-sel">
+        <select id="a-hist-mes" onchange="renderDiarioAuxiliar()">
+          <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+          <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+          <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+          <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+        </select>
+        <input type="number" id="a-hist-ano" value="2026" min="2024" max="2030" onchange="renderDiarioAuxiliar()" style="width:72px">
+      </div>
+      <div class="hist-table-wrap" style="padding-top:10px">
+        <table class="hist-table">
+          <thead><tr><th>Data</th><th>Peças Qual.%</th><th>Inovação</th><th>Prod.Demanda</th><th>5S%</th></tr></thead>
+          <tbody id="a-hist-diario-body"><tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">Selecione o mês</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GESTOR -->
+<div class="modal-bg" id="modal-gestor">
+  <div class="modal">
+    <h3>📋 Lançar Indicadores — Adriana</h3>
+    <div class="form-group"><label>Data do Lançamento</label><input type="date" id="g-data"></div>
+    <div class="form-group"><label>5S (%)</label><input type="number" id="g-cinco_s" placeholder="Ex: 95" min="0" max="100" step="0.1"><span class="hint">Bronze ≥90% · Prata ≥95% · Ouro = 100%</span></div>
+    <div class="form-group"><label>Peças Criadas x Validadas (%)</label><input type="number" id="g-pecas_validadas" placeholder="Ex: 92" min="0" max="100" step="0.1"><span class="hint">Bronze ≥90% · Prata ≥95% · Ouro = 100%</span></div>
+    <div class="form-group"><label>Tempo Médio Atendimento OS (horas)</label><input type="number" id="g-tempo_os" placeholder="Ex: 20" min="0" step="0.5"><span class="hint">Bronze ≤36h · Prata ≤24h · Ouro ≤12h</span></div>
+    <div class="form-group"><label>Qualificação do Terceirizado (%)</label><input type="number" id="g-qualif_terceirizado" placeholder="Ex: 93" min="0" max="100" step="0.1"><span class="hint">Bronze ≥90% · Prata ≥95% · Ouro = 100%</span></div>
+    <div class="form-group"><label>Checklist de Rotina (%)</label><input type="number" id="g-checklist" placeholder="Ex: 90" min="0" max="100" step="0.1"><span class="hint">Bronze ≥90% · Prata ≥95% · Ouro = 100%</span></div>
+    <div class="form-group"><label>Inovação e Criatividade (pontos)</label><input type="number" id="g-inovacao" placeholder="Ex: 3" min="0"><span class="hint">Bronze ≥2 · Prata ≥3 · Ouro ≥4</span></div>
+    <div class="form-group"><label>Plano Desenvolvimento e Talentos (%)</label><input type="number" id="g-plano_desenv" placeholder="Ex: 90" min="0" max="100" step="0.1"><span class="hint">Bronze ≥85% · Prata ≥90% · Ouro = 100%</span></div>
+    <div class="form-group"><label>Controle de Estoque (%)</label><input type="number" id="g-controle_estoque" placeholder="Ex: 95" min="0" max="100" step="0.1"><span class="hint">Bronze ≥90% · Prata ≥95% · Ouro = 100%</span></div>
+    <div class="form-group"><label>Qualificação Fornecedor x Compra (%)</label><input type="number" id="g-qualif_fornecedor" placeholder="Ex: 92" min="0" max="100" step="0.1"><span class="hint">Bronze ≥90% · Prata ≥95% · Ouro = 100%</span></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="fecharModais()">Cancelar</button>
+      <button class="btn-gold" style="flex:1" onclick="salvarGestor()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AUXILIAR -->
+<div class="modal-bg" id="modal-auxiliar">
+  <div class="modal">
+    <h3>📋 Lançar Indicadores — Rosângela</h3>
+    <div class="form-group"><label>Data do Lançamento</label><input type="date" id="a-data"></div>
+    <div class="form-group"><label>Peças Enviadas x Qualificadas (%)</label><input type="number" id="a-pecas_qualificadas" placeholder="Ex: 92" min="0" max="100" step="0.1"><span class="hint">Bronze ≥90% · Prata ≥95% · Ouro = 100%</span></div>
+    <div class="form-group"><label>Inovação e Criatividade (pontos)</label><input type="number" id="a-inovacao" placeholder="Ex: 3" min="0"><span class="hint">Bronze ≥2 · Prata ≥3 · Ouro ≥4</span></div>
+    <div class="form-group"><label>Produção da Demanda do Setor (pontos)</label><input type="number" id="a-prod_demanda" placeholder="Ex: 3" min="0"><span class="hint">Bronze ≥2 · Prata ≥3 · Ouro ≥4</span></div>
+    <div class="form-group"><label>5S (%)</label><input type="number" id="a-cinco_s" placeholder="Ex: 95" min="0" max="100" step="0.1"><span class="hint">Bronze ≥90% · Prata ≥95% · Ouro = 100%</span></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="fecharModais()">Cancelar</button>
+      <button class="btn-gold" style="flex:1" onclick="salvarAuxiliar()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ADMIN -->
+<div class="modal-bg" id="modal-admin">
+  <div class="modal" style="max-width:320px">
+    <h3>🔑 Acesso Administrativo</h3>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:16px">Digite a senha para revelar os valores de bonificação.</p>
+    <div class="form-group"><input type="password" id="admin-senha" placeholder="Senha admin" onkeydown="if(event.key==='Enter')confirmarAdmin()"></div>
+    <div class="login-err" id="admin-err"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="fecharModais()">Cancelar</button>
+      <button class="btn-gold" style="flex:1" onclick="confirmarAdmin()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LIMPAR -->
+<div class="modal-bg" id="modal-limpar">
+  <div class="modal" style="max-width:360px">
+    <h3 style="color:var(--danger)">⚠️ Limpar Todos os Dados</h3>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:8px">Isso irá apagar <strong style="color:var(--text)">permanentemente</strong> todos os lançamentos de Adriana e Rosângela.</p>
+    <p style="font-size:.82rem;color:var(--danger);margin-bottom:16px;padding:10px;background:#1a0000;border-radius:8px;border:1px solid #3a0000">⚠️ Esta ação <strong>não pode ser desfeita</strong>.</p>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:8px">Digite <strong style="color:var(--text)">CONFIRMAR</strong> para prosseguir:</p>
+    <div class="form-group"><input type="text" id="limpar-confirm-input" placeholder="CONFIRMAR" style="text-transform:uppercase;letter-spacing:2px" oninput="this.value=this.value.toUpperCase()"></div>
+    <div class="login-err" id="limpar-err"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="fecharModais()">Cancelar</button>
+      <button onclick="confirmarLimpar()" style="flex:1;padding:12px;border-radius:8px;border:none;background:var(--danger);color:#fff;font-size:.9rem;font-weight:700;cursor:pointer">🗑️ Apagar tudo</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getFirestore, collection, addDoc, getDocs, query, where,
+         doc, setDoc, getDoc, orderBy, deleteDoc }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDTqmtUcFa2EZTD304RYb_vb6BLvo9PknQ",
+  authDomain: "jr-banho.firebaseapp.com",
+  projectId: "jr-banho",
+  storageBucket: "jr-banho.firebasestorage.app",
+  messagingSenderId: "56470186011",
+  appId: "1:56470186011:web:8853cada4d8b179868b0be"
+};
+const fbApp = initializeApp(firebaseConfig, 'estoque');
+const db = getFirestore(fbApp);
+
+// ── METAS ──
+const METAS_G_PADRAO = {
+  cinco_s:           { label:'5S',                              tipo:'maior', bronze:90, prata:95, ouro:100, bonif:{bronze:8.33,prata:10,ouro:16.67}, agg:'avg', unit:'%'  },
+  pecas_validadas:   { label:'Peças Criadas x Validadas',       tipo:'maior', bronze:90, prata:95, ouro:100, bonif:{bronze:8.33,prata:10,ouro:16.67}, agg:'avg', unit:'%'  },
+  tempo_os:          { label:'Tempo Médio Atendimento OS',      tipo:'menor', bronze:36, prata:24, ouro:12,  bonif:{bronze:8.33,prata:10,ouro:16.67}, agg:'avg', unit:'h'  },
+  qualif_terceirizado:{ label:'Qualificação do Terceirizado',   tipo:'maior', bronze:90, prata:95, ouro:100, bonif:{bronze:8.33,prata:10,ouro:16.67}, agg:'avg', unit:'%'  },
+  checklist:         { label:'Checklist de Rotina',             tipo:'maior', bronze:90, prata:95, ouro:100, bonif:{bronze:8.33,prata:10,ouro:16.67}, agg:'avg', unit:'%'  },
+  inovacao:          { label:'Inovação e Criatividade',         tipo:'maior', bronze:2,  prata:3,  ouro:4,   bonif:{bronze:8.33,prata:10,ouro:16.67}, agg:'sum', unit:'pt' },
+  plano_desenv:      { label:'Pl. Desenvolvimento e Talentos',  tipo:'maior', bronze:85, prata:90, ouro:100, bonif:{bronze:8.33,prata:10,ouro:16.67}, agg:'avg', unit:'%'  },
+  controle_estoque:  { label:'Controle de Estoque',             tipo:'maior', bronze:90, prata:95, ouro:100, bonif:{bronze:8.33,prata:10,ouro:16.67}, agg:'avg', unit:'%'  },
+  qualif_fornecedor: { label:'Qualificação Fornecedor x Compra',tipo:'maior', bronze:90, prata:95, ouro:100, bonif:{bronze:8.33,prata:10,ouro:16.67}, agg:'avg', unit:'%'  },
+};
+const METAS_A_PADRAO = {
+  pecas_qualificadas:{ label:'Peças Enviadas x Qualificadas',   tipo:'maior', bronze:90, prata:95, ouro:100, bonif:{bronze:12.5,prata:17.5,ouro:25}, agg:'avg', unit:'%'  },
+  inovacao:          { label:'Inovação e Criatividade',         tipo:'maior', bronze:2,  prata:3,  ouro:4,   bonif:{bronze:12.5,prata:17.5,ouro:25}, agg:'sum', unit:'pt' },
+  prod_demanda:      { label:'Produção da Demanda do Setor',    tipo:'maior', bronze:2,  prata:3,  ouro:4,   bonif:{bronze:12.5,prata:17.5,ouro:25}, agg:'sum', unit:'pt' },
+  cinco_s:           { label:'5S',                              tipo:'maior', bronze:90, prata:95, ouro:100, bonif:{bronze:12.5,prata:17.5,ouro:25}, agg:'avg', unit:'%'  },
+};
+
+let METAS_G = {...METAS_G_PADRAO};
+let METAS_A = {...METAS_A_PADRAO};
+let roleAtual = 'gestor';
+let adminUnlocked = false;
+
+// ── UTILS ──
+function fmtBonif(v) { return adminUnlocked ? `R$ ${v.toFixed(2).replace('.',',')}` : '🔒 ••••'; }
+function fmtVal(v, unit) {
+  if (v === null || v === undefined) return '—';
+  const n = Number(v); if (isNaN(n)) return '—';
+  return n.toLocaleString('pt-BR',{maximumFractionDigits:1}) + (unit ? ` ${unit}` : '');
+}
+function toast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+function show(id) {
+  ['screen-login','screen-gestor','screen-auxiliar'].forEach(s =>
+    document.getElementById(s).style.display = s===id ? 'flex' : 'none');
+}
+function avaliar(chave, valor, metas) {
+  const m=metas[chave];
+  if (!m||valor===null||valor===undefined||valor==='') return 'sem-dado';
+  const v=parseFloat(valor);
+  if (m.tipo==='maior') { if(v>=m.ouro) return 'Ouro'; if(v>=m.prata) return 'Prata'; if(v>=m.bronze) return 'Bronze'; return 'Fora'; }
+  else { if(v<=m.ouro) return 'Ouro'; if(v<=m.prata) return 'Prata'; if(v<=m.bronze) return 'Bronze'; return 'Fora'; }
+}
+function calcBonif(nivel, bonif) {
+  if(nivel==='Ouro') return bonif.ouro; if(nivel==='Prata') return bonif.prata; if(nivel==='Bronze') return bonif.bronze; return 0;
+}
+function agregarMes(lancs, metas) {
+  const r={};
+  Object.keys(metas).forEach(k => {
+    const vals=lancs.map(l=>l[k]).filter(v=>v!==undefined&&v!==null&&v!=='');
+    if(!vals.length){r[k]=null;return;}
+    const nums=vals.map(Number);
+    r[k]=metas[k].agg==='avg'?nums.reduce((a,b)=>a+b,0)/nums.length:nums.reduce((a,b)=>a+b,0);
+  });
+  return r;
+}
+function calcTotalBonif(totais, metas) {
+  return Object.keys(metas).reduce((s,k)=>s+calcBonif(avaliar(k,totais[k],metas),metas[k].bonif),0);
+}
+
+// ── LOCK ──
+window.toggleAdmin = () => {
+  if(adminUnlocked){ adminUnlocked=false; atualizarLockUI(); reRenderAtivo(); }
+  else { document.getElementById('admin-senha').value=''; document.getElementById('admin-err').textContent=''; document.getElementById('modal-admin').classList.add('open'); setTimeout(()=>document.getElementById('admin-senha').focus(),100); }
+};
+window.confirmarAdmin = async () => {
+  const senha=document.getElementById('admin-senha').value; const err=document.getElementById('admin-err');
+  try {
+    const snap=await getDoc(doc(db,'config','senhas_estoque'));
+    const s=snap.exists()?snap.data():{};
+    if(senha===(s.admin||'admin123')){ adminUnlocked=true; fecharModais(); atualizarLockUI(); reRenderAtivo(); }
+    else err.textContent='Senha incorreta';
+  } catch(e){ err.textContent='Erro de conexão'; }
+};
+function atualizarLockUI() {
+  document.querySelectorAll('.btn-lock').forEach(b=>{ b.textContent=adminUnlocked?'🔓':'🔒'; b.classList.toggle('unlocked',adminUnlocked); });
+}
+function reRenderAtivo() {
+  if(document.getElementById('screen-gestor').style.display==='flex') carregarDadosGestor();
+  else if(document.getElementById('screen-auxiliar').style.display==='flex') carregarDadosAuxiliar();
+}
+
+// ── METAS FIRESTORE ──
+async function carregarMetas() {
+  try {
+    const sg=await getDoc(doc(db,'config','metas_gestor_estoque'));
+    if(sg.exists()) Object.keys(sg.data()).forEach(k=>{ if(METAS_G[k]) Object.assign(METAS_G[k], sg.data()[k]); });
+    const sa=await getDoc(doc(db,'config','metas_auxiliar_estoque'));
+    if(sa.exists()) Object.keys(sa.data()).forEach(k=>{ if(METAS_A[k]) Object.assign(METAS_A[k], sa.data()[k]); });
+  } catch(e){}
+}
+
+// ── LOGIN ──
+window.selRole = (role) => {
+  roleAtual=role;
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`[data-role="${role}"]`).classList.add('active');
+};
+window.login = async () => {
+  const senha=document.getElementById('inp-senha').value; const err=document.getElementById('login-err');
+  if(!senha){err.textContent='Digite a senha';return;}
+  try {
+    const snap=await getDoc(doc(db,'config','senhas_estoque'));
+    const senhas=snap.exists()?snap.data():{gestor:'gestor123',auxiliar:'auxiliar123',admin:'admin123'};
+    if(!snap.exists()) await setDoc(doc(db,'config','senhas_estoque'),senhas);
+    if(roleAtual==='gestor'&&senha===senhas.gestor) entrarGestor();
+    else if(roleAtual==='auxiliar'&&senha===senhas.auxiliar) entrarAuxiliar();
+    else err.textContent='Senha incorreta';
+  } catch(e){err.textContent='Erro de conexão. Verifique o Firebase.';}
+};
+window.logout = () => {
+  adminUnlocked=false; atualizarLockUI();
+  document.getElementById('inp-senha').value=''; document.getElementById('login-err').textContent='';
+  show('screen-login');
+};
+
+async function entrarGestor() {
+  show('screen-gestor'); await carregarMetas();
+  const hoje=new Date();
+  document.getElementById('g-mes').value=hoje.getMonth()+1;
+  document.getElementById('g-ano').value=hoje.getFullYear();
+  document.getElementById('g-hist-mes').value=hoje.getMonth()+1;
+  document.getElementById('g-hist-ano').value=hoje.getFullYear();
+  atualizarApiUrls(); renderConfigMetas(); await carregarDadosGestor();
+}
+async function entrarAuxiliar() {
+  show('screen-auxiliar'); await carregarMetas();
+  const hoje=new Date();
+  document.getElementById('a-mes').value=hoje.getMonth()+1;
+  document.getElementById('a-ano').value=hoje.getFullYear();
+  document.getElementById('a-hist-mes').value=hoje.getMonth()+1;
+  document.getElementById('a-hist-ano').value=hoje.getFullYear();
+  await carregarDadosAuxiliar();
+}
+
+// ── DADOS GESTOR ──
+window.carregarDadosGestor = async () => {
+  const mes=parseInt(document.getElementById('g-mes').value);
+  const ano=parseInt(document.getElementById('g-ano').value);
+  document.getElementById('g-loading').style.display='block';
+  document.getElementById('g-cards').style.display='none';
+  document.getElementById('g-total').style.display='none';
+  const snap=await getDocs(query(collection(db,'lancamentos_adriana'),where('mes','==',mes),where('ano','==',ano)));
+  const dados=snap.docs.map(d=>d.data());
+  const totais=agregarMes(dados,METAS_G);
+  document.getElementById('g-loading').style.display='none';
+  document.getElementById('g-cards').style.display='grid';
+  document.getElementById('g-total').style.display='flex';
+  document.getElementById('g-cards').innerHTML=renderCards(totais,METAS_G);
+  document.getElementById('g-total-val').textContent=fmtBonif(calcTotalBonif(totais,METAS_G));
+  const hoje=new Date().toISOString().slice(0,10);
+  document.getElementById('g-lanc-hoje').innerHTML=`Lançamentos hoje: <span>${dados.filter(d=>d.data===hoje).length}</span>`;
+  await carregarHistoricoGestor(ano);
+  await carregarAuxiliarView(mes,ano);
+  await renderDashboard(mes,ano);
+};
+
+// ── AUXILIAR VIEW ──
+async function carregarAuxiliarView(mes, ano) {
+  document.getElementById('ga-loading').style.display='block';
+  document.getElementById('ga-ranking').innerHTML='';
+  document.getElementById('ga-total').style.display='none';
+  const snap=await getDocs(query(collection(db,'lancamentos_rosangela'),where('mes','==',mes),where('ano','==',ano)));
+  const dados=snap.docs.map(d=>d.data());
+  const totais=agregarMes(dados,METAS_A);
+  const bonif=calcTotalBonif(totais,METAS_A);
+  const semLanc=dados.length===0;
+  const niveisColor={Ouro:'var(--ouro)',Prata:'var(--prata)',Bronze:'var(--bronze)',Fora:'var(--muted)','sem-dado':'var(--muted)'};
+  const niveisLabels={Ouro:'🥇 Ouro',Prata:'🥈 Prata',Bronze:'🥉 Bronze',Fora:'⚠️ Fora','sem-dado':'—'};
+  const indsHtml=Object.keys(METAS_A).map(k=>{
+    const m=METAS_A[k]; const nv=avaliar(k,totais[k],METAS_A);
+    return `<div class="rc-ind"><div class="ri-label">${m.label}</div><div class="ri-val" style="color:${niveisColor[nv]}">${fmtVal(totais[k],m.unit)}</div><div class="ri-badge">${niveisLabels[nv]}</div></div>`;
+  }).join('');
+  document.getElementById('ga-loading').style.display='none';
+  document.getElementById('ga-ranking').innerHTML=`<div class="rank-card">
+    <div class="rc-header">
+      <span class="rc-nome">👤 Rosângela</span>
+      ${semLanc?'<span class="rc-semlanc">Sem lançamento</span>':`<span class="rc-bonif">${fmtBonif(bonif)}</span>`}
+    </div>
+    ${semLanc?'':`<div class="rc-inds">${indsHtml}</div>`}
+  </div>`;
+  document.getElementById('ga-total').style.display='flex';
+  document.getElementById('ga-total-val').textContent=fmtBonif(bonif);
+}
+
+// ── DADOS AUXILIAR ──
+window.carregarDadosAuxiliar = async () => {
+  const mes=parseInt(document.getElementById('a-mes').value);
+  const ano=parseInt(document.getElementById('a-ano').value);
+  document.getElementById('a-loading').style.display='block';
+  document.getElementById('a-cards').style.display='none';
+  document.getElementById('a-total').style.display='none';
+  const snap=await getDocs(query(collection(db,'lancamentos_rosangela'),where('mes','==',mes),where('ano','==',ano)));
+  const dados=snap.docs.map(d=>d.data());
+  const totais=agregarMes(dados,METAS_A);
+  document.getElementById('a-loading').style.display='none';
+  document.getElementById('a-cards').style.display='grid';
+  document.getElementById('a-total').style.display='flex';
+  document.getElementById('a-cards').innerHTML=renderCards(totais,METAS_A);
+  document.getElementById('a-total-val').textContent=fmtBonif(calcTotalBonif(totais,METAS_A));
+  const hoje=new Date().toISOString().slice(0,10);
+  document.getElementById('a-lanc-hoje').innerHTML=`Lançamentos hoje: <span>${dados.filter(d=>d.data===hoje).length}</span>`;
+  await carregarHistoricoAuxiliar(ano);
+};
+
+// ── RENDER CARDS ──
+function renderCards(totais, metas) {
+  return Object.keys(metas).map(k=>{
+    const m=metas[k]; const v=totais[k]; const nivel=avaliar(k,v,metas); const bonif=calcBonif(nivel,m.bonif);
+    const metaStr=m.tipo==='maior'
+      ?`Meta: Bronze ≥${m.bronze}${m.unit} · Prata ≥${m.prata}${m.unit} · Ouro ${m.ouro}${m.unit}`
+      :`Meta: Bronze ≤${m.bronze}${m.unit} · Prata ≤${m.prata}${m.unit} · Ouro ${m.ouro}${m.unit}`;
+    return `<div class="ind-card ${nivel}">
+      <div class="nome">${m.label}</div>
+      <div class="valor">${fmtVal(v,m.unit)}</div>
+      <div class="nivel-row">
+        <span class="badge ${nivel}">${nivel==='sem-dado'?'—':nivel==='Fora'?'⚠️ Fora':nivel}</span>
+        <span class="bonif-val">${nivel!=='sem-dado'&&nivel!=='Fora'?fmtBonif(bonif):''}</span>
+      </div>
+      <div class="meta-row">${metaStr}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── DASHBOARD ──
+async function renderDashboard(mes, ano) {
+  const [snapG,snapA]=await Promise.all([
+    getDocs(query(collection(db,'lancamentos_adriana'),where('mes','==',mes),where('ano','==',ano))),
+    getDocs(query(collection(db,'lancamentos_rosangela'),where('mes','==',mes),where('ano','==',ano)))
+  ]);
+  const tG=agregarMes(snapG.docs.map(d=>d.data()),METAS_G);
+  const tA=agregarMes(snapA.docs.map(d=>d.data()),METAS_A);
+  const bG=calcTotalBonif(tG,METAS_G), bA=calcTotalBonif(tA,METAS_A);
+  const ouroG=Object.keys(METAS_G).filter(k=>avaliar(k,tG[k],METAS_G)==='Ouro').length;
+  const ouroA=Object.keys(METAS_A).filter(k=>avaliar(k,tA[k],METAS_A)==='Ouro').length;
+  document.getElementById('dk-g').textContent=fmtBonif(bG);
+  document.getElementById('dk-a').textContent=fmtBonif(bA);
+  document.getElementById('dk-total').textContent=fmtBonif(bG+bA);
+  document.getElementById('dk-ouro').textContent=`${ouroG+ouroA}/13`;
+  document.getElementById('dash-bars-g').innerHTML=Object.keys(METAS_G).map(k=>{
+    const nv=avaliar(k,tG[k],METAS_G); const pct=nv==='Ouro'?100:nv==='Prata'?70:nv==='Bronze'?45:20;
+    return `<div class="nivel-bar-row"><span class="nb-label">${METAS_G[k].label}</span><div class="nb-track"><div class="nb-fill ${nv}" style="width:${pct}%">${nv}</div></div></div>`;
+  }).join('');
+  document.getElementById('dash-bars-a').innerHTML=Object.keys(METAS_A).map(k=>{
+    const nv=avaliar(k,tA[k],METAS_A); const pct=nv==='Ouro'?100:nv==='Prata'?70:nv==='Bronze'?45:20;
+    return `<div class="nivel-bar-row"><span class="nb-label">${METAS_A[k].label}</span><div class="nb-track"><div class="nb-fill ${nv}" style="width:${pct}%">${nv}</div></div></div>`;
+  }).join('');
+  const niveis=Object.keys(METAS_G).map(k=>avaliar(k,tG[k],METAS_G));
+  const cnt=(n)=>niveis.filter(x=>x===n).length;
+  document.getElementById('dash-placar').innerHTML=`
+    <div class="placar-card ouro"><div class="pc-num">${cnt('Ouro')}</div><div class="pc-lbl">Ouro</div></div>
+    <div class="placar-card prata"><div class="pc-num">${cnt('Prata')}</div><div class="pc-lbl">Prata</div></div>
+    <div class="placar-card bronze"><div class="pc-num">${cnt('Bronze')}</div><div class="pc-lbl">Bronze</div></div>
+    <div class="placar-card fora"><div class="pc-num">${cnt('Fora')}</div><div class="pc-lbl">Fora</div></div>`;
+  const grafG=[],grafA=[];
+  for(let m=1;m<=12;m++){
+    const [sg,sa]=await Promise.all([
+      getDocs(query(collection(db,'lancamentos_adriana'),where('mes','==',m),where('ano','==',ano))),
+      getDocs(query(collection(db,'lancamentos_rosangela'),where('mes','==',m),where('ano','==',ano)))
+    ]);
+    grafG.push(calcTotalBonif(agregarMes(sg.docs.map(d=>d.data()),METAS_G),METAS_G));
+    grafA.push(calcTotalBonif(agregarMes(sa.docs.map(d=>d.data()),METAS_A),METAS_A));
+  }
+  renderGrafico(grafG,grafA);
+}
+
+function renderGrafico(serG, serA) {
+  const svg=document.getElementById('dash-chart');
+  const W=700,H=180,PAD=30,BOT=20;
+  const max=Math.max(...serG,...serA,1);
+  const x=i=>PAD+i*(W-PAD*2)/11;
+  const y=v=>PAD+(1-v/max)*(H-PAD-BOT);
+  const pts=s=>s.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  const labels=['J','F','M','A','M','J','J','A','S','O','N','D'].map((l,i)=>
+    `<text x="${x(i)}" y="${H-4}" fill="#555" font-size="11" text-anchor="middle">${l}</text>`).join('');
+  svg.innerHTML=`
+    <polyline fill="none" stroke="#C9A84C" stroke-width="2.5" stroke-linejoin="round" points="${pts(serG)}"/>
+    <polyline fill="none" stroke="#6b8cff" stroke-width="2.5" stroke-linejoin="round" points="${pts(serA)}"/>
+    ${serG.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#C9A84C"/>`).join('')}
+    ${serA.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#6b8cff"/>`).join('')}
+    ${labels}`;
+  document.getElementById('dash-chart-legend').innerHTML='<span>🟡 Adriana</span><span>🔵 Rosângela</span>';
+}
+
+// ── HISTÓRICO ──
+async function carregarHistoricoGestor(ano) {
+  const snap=await getDocs(query(collection(db,'lancamentos_adriana'),where('ano','==',ano)));
+  const dados=snap.docs.map(d=>d.data());
+  const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  document.getElementById('g-hist-body').innerHTML=MESES.map((nm,i)=>{
+    const lancs=dados.filter(d=>d.mes===(i+1));
+    const t=agregarMes(lancs,METAS_G); const bonif=calcTotalBonif(t,METAS_G);
+    const cells=Object.keys(METAS_G).map(k=>`<td class="nivel ${avaliar(k,t[k],METAS_G)}">${fmtVal(t[k],METAS_G[k].unit)}</td>`).join('');
+    return `<tr><td>${nm}</td>${cells}<td>${fmtBonif(bonif)}</td></tr>`;
+  }).join('');
+}
+async function carregarHistoricoAuxiliar(ano) {
+  const snap=await getDocs(query(collection(db,'lancamentos_rosangela'),where('ano','==',ano)));
+  const dados=snap.docs.map(d=>d.data());
+  const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  document.getElementById('a-hist-body').innerHTML=MESES.map((nm,i)=>{
+    const lancs=dados.filter(d=>d.mes===(i+1));
+    const t=agregarMes(lancs,METAS_A); const bonif=calcTotalBonif(t,METAS_A);
+    const cells=Object.keys(METAS_A).map(k=>`<td class="nivel ${avaliar(k,t[k],METAS_A)}">${fmtVal(t[k],METAS_A[k].unit)}</td>`).join('');
+    return `<tr><td>${nm}</td>${cells}<td>${fmtBonif(bonif)}</td></tr>`;
+  }).join('');
+}
+window.renderDiarioGestor = async () => {
+  const mes=parseInt(document.getElementById('g-hist-mes').value);
+  const ano=parseInt(document.getElementById('g-hist-ano').value);
+  const snap=await getDocs(query(collection(db,'lancamentos_adriana'),where('mes','==',mes),where('ano','==',ano),orderBy('data','asc')));
+  const dados=snap.docs.map(d=>d.data()); const keys=Object.keys(METAS_G);
+  document.getElementById('g-hist-diario-body').innerHTML=dados.length
+    ?dados.map(l=>`<tr><td>${l.data||'—'}</td>${keys.map(k=>`<td>${fmtVal(l[k],METAS_G[k].unit)}</td>`).join('')}</tr>`).join('')
+    :`<tr><td colspan="10" style="color:var(--muted);text-align:center;padding:20px">Sem lançamentos</td></tr>`;
+};
+window.renderDiarioAuxiliar = async () => {
+  const mes=parseInt(document.getElementById('a-hist-mes').value);
+  const ano=parseInt(document.getElementById('a-hist-ano').value);
+  const snap=await getDocs(query(collection(db,'lancamentos_rosangela'),where('mes','==',mes),where('ano','==',ano),orderBy('data','asc')));
+  const dados=snap.docs.map(d=>d.data()); const keys=Object.keys(METAS_A);
+  document.getElementById('a-hist-diario-body').innerHTML=dados.length
+    ?dados.map(l=>`<tr><td>${l.data||'—'}</td>${keys.map(k=>`<td>${fmtVal(l[k],METAS_A[k].unit)}</td>`).join('')}</tr>`).join('')
+    :`<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">Sem lançamentos</td></tr>`;
+};
+
+// ── MODAIS ──
+window.abrirModalGestor = () => {
+  document.getElementById('g-data').value=new Date().toISOString().slice(0,10);
+  ['cinco_s','pecas_validadas','tempo_os','qualif_terceirizado','checklist','inovacao','plano_desenv','controle_estoque','qualif_fornecedor']
+    .forEach(k=>{const el=document.getElementById(`g-${k}`);if(el)el.value='';});
+  document.getElementById('modal-gestor').classList.add('open');
+};
+window.abrirModalAuxiliar = () => {
+  document.getElementById('a-data').value=new Date().toISOString().slice(0,10);
+  ['pecas_qualificadas','inovacao','prod_demanda','cinco_s']
+    .forEach(k=>{const el=document.getElementById(`a-${k}`);if(el)el.value='';});
+  document.getElementById('modal-auxiliar').classList.add('open');
+};
+window.fecharModais = () => document.querySelectorAll('.modal-bg').forEach(m=>m.classList.remove('open'));
+
+window.salvarGestor = async () => {
+  const data={data:document.getElementById('g-data').value,mes:parseInt(document.getElementById('g-mes').value),ano:parseInt(document.getElementById('g-ano').value)};
+  Object.keys(METAS_G).forEach(k=>{const el=document.getElementById(`g-${k}`);data[k]=el&&el.value!==''?parseFloat(el.value):null;});
+  try{await addDoc(collection(db,'lancamentos_adriana'),data);fecharModais();toast('✅ Lançamento salvo!');await carregarDadosGestor();}
+  catch(e){toast('❌ Erro ao salvar');}
+};
+window.salvarAuxiliar = async () => {
+  const data={data:document.getElementById('a-data').value,mes:parseInt(document.getElementById('a-mes').value),ano:parseInt(document.getElementById('a-ano').value)};
+  Object.keys(METAS_A).forEach(k=>{const el=document.getElementById(`a-${k}`);data[k]=el&&el.value!==''?parseFloat(el.value):null;});
+  try{await addDoc(collection(db,'lancamentos_rosangela'),data);fecharModais();toast('✅ Lançamento salvo!');await carregarDadosAuxiliar();}
+  catch(e){toast('❌ Erro ao salvar');}
+};
+
+// ── CONFIG ──
+function renderConfigMetas() {
+  document.getElementById('config-metas-g').innerHTML=Object.keys(METAS_G).map(k=>{
+    const m=METAS_G[k];
+    return `<div style="margin-bottom:12px"><p style="font-size:.8rem;color:var(--muted);margin-bottom:5px">${m.label}</p>
+      <div class="config-row">
+        <div><label>Bronze</label><input type="number" id="mg-${k}-b" value="${m.bronze}" step="0.1"></div>
+        <div><label>Prata</label><input type="number" id="mg-${k}-p" value="${m.prata}" step="0.1"></div>
+        <div><label>Ouro</label><input type="number" id="mg-${k}-o" value="${m.ouro}" step="0.1"></div>
+      </div></div>`;
+  }).join('');
+  document.getElementById('config-metas-a').innerHTML=Object.keys(METAS_A).map(k=>{
+    const m=METAS_A[k];
+    return `<div style="margin-bottom:12px"><p style="font-size:.8rem;color:var(--muted);margin-bottom:5px">${m.label}</p>
+      <div class="config-row">
+        <div><label>Bronze</label><input type="number" id="ma-${k}-b" value="${m.bronze}" step="0.1"></div>
+        <div><label>Prata</label><input type="number" id="ma-${k}-p" value="${m.prata}" step="0.1"></div>
+        <div><label>Ouro</label><input type="number" id="ma-${k}-o" value="${m.ouro}" step="0.1"></div>
+      </div></div>`;
+  }).join('');
+}
+window.salvarMetasGestor = async () => {
+  Object.keys(METAS_G).forEach(k=>{
+    const b=document.getElementById(`mg-${k}-b`),p=document.getElementById(`mg-${k}-p`),o=document.getElementById(`mg-${k}-o`);
+    if(b)METAS_G[k].bronze=parseFloat(b.value); if(p)METAS_G[k].prata=parseFloat(p.value); if(o)METAS_G[k].ouro=parseFloat(o.value);
+  });
+  const obj={}; Object.keys(METAS_G).forEach(k=>obj[k]={bronze:METAS_G[k].bronze,prata:METAS_G[k].prata,ouro:METAS_G[k].ouro});
+  await setDoc(doc(db,'config','metas_gestor_estoque'),obj); toast('✅ Metas Adriana salvas!');
+};
+window.salvarMetasAuxiliar = async () => {
+  Object.keys(METAS_A).forEach(k=>{
+    const b=document.getElementById(`ma-${k}-b`),p=document.getElementById(`ma-${k}-p`),o=document.getElementById(`ma-${k}-o`);
+    if(b)METAS_A[k].bronze=parseFloat(b.value); if(p)METAS_A[k].prata=parseFloat(p.value); if(o)METAS_A[k].ouro=parseFloat(o.value);
+  });
+  const obj={}; Object.keys(METAS_A).forEach(k=>obj[k]={bronze:METAS_A[k].bronze,prata:METAS_A[k].prata,ouro:METAS_A[k].ouro});
+  await setDoc(doc(db,'config','metas_auxiliar_estoque'),obj); toast('✅ Metas Rosângela salvas!');
+};
+window.salvarSenhas = async () => {
+  const g=document.getElementById('nova-senha-g').value,a=document.getElementById('nova-senha-a').value,adm=document.getElementById('nova-senha-admin').value;
+  const snap=await getDoc(doc(db,'config','senhas_estoque'));
+  const atual=snap.exists()?snap.data():{gestor:'gestor123',auxiliar:'auxiliar123',admin:'admin123'};
+  if(g)atual.gestor=g; if(a)atual.auxiliar=a; if(adm)atual.admin=adm;
+  await setDoc(doc(db,'config','senhas_estoque'),atual); toast('✅ Senhas salvas!');
+};
+function atualizarApiUrls() {
+  const key='AIzaSyDTqmtUcFa2EZTD304RYb_vb6BLvo9PknQ';
+  document.getElementById('api-url-g').textContent=`https://firestore.googleapis.com/v1/projects/jr-banho/databases/(default)/documents/lancamentos_adriana?key=${key}`;
+  document.getElementById('api-url-a').textContent=`https://firestore.googleapis.com/v1/projects/jr-banho/databases/(default)/documents/lancamentos_rosangela?key=${key}`;
+}
+window.copiarApi=(quem)=>{ navigator.clipboard.writeText(document.getElementById(`api-url-${quem}`).textContent).then(()=>toast('✅ URL copiada!')); };
+
+// ── LIMPAR ──
+window.abrirModalLimpar = () => { document.getElementById('limpar-confirm-input').value=''; document.getElementById('limpar-err').textContent=''; document.getElementById('modal-limpar').classList.add('open'); };
+window.confirmarLimpar = async () => {
+  if(document.getElementById('limpar-confirm-input').value!=='CONFIRMAR'){document.getElementById('limpar-err').textContent='Digite CONFIRMAR para prosseguir';return;}
+  try {
+    const [sG,sA]=await Promise.all([getDocs(collection(db,'lancamentos_adriana')),getDocs(collection(db,'lancamentos_rosangela'))]);
+    await Promise.all([...sG.docs.map(d=>deleteDoc(doc(db,'lancamentos_adriana',d.id))),...sA.docs.map(d=>deleteDoc(doc(db,'lancamentos_rosangela',d.id)))]);
+    fecharModais(); toast(`✅ ${sG.size+sA.size} lançamentos apagados`); await carregarDadosGestor();
+  } catch(e){document.getElementById('limpar-err').textContent='Erro ao apagar dados';}
+};
+
+// ── TABS / HISTÓRICO ──
+window.showTab=(prefix,tab,btn)=>{
+  const screen=prefix==='a'?'screen-auxiliar':'screen-gestor';
+  document.querySelectorAll(`#${screen} .tab-content`).forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll(`#${screen} .tab-btn`).forEach(b=>b.classList.remove('active'));
+  document.getElementById(`${prefix}-tab-${tab}`).classList.add('active'); btn.classList.add('active');
+};
+window.switchHistMode=(prefix,mode,btn)=>{
+  document.querySelectorAll(`#${prefix}-tab-historico .htog-btn`).forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  document.getElementById(`${prefix}-hist-mensal`).style.display=mode==='mensal'?'block':'none';
+  document.getElementById(`${prefix}-hist-diario`).style.display=mode==='diario'?'block':'none';
+};
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+</body>
+</html>
